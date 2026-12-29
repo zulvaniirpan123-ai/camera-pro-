@@ -1,13 +1,88 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080a0d"><title>Camera Pro</title><link rel="stylesheet" href="style.css"></head><body>
-<div class="app"><header><div class="brand"><span class="lens">◉</span><div><b>CAMERA PRO</b><small>ULTIMATE CAMERA SYSTEM</small></div></div><button id="openGallery" class="iconbtn">▦ <span id="galleryCount">0</span></button></header>
-<main><section class="view-wrap"><video id="preview" autoplay playsinline muted></video><div id="empty" class="empty"><div class="biglens">◉</div><b>KAMERA SIAP</b><small>Tekan tombol untuk memulai</small><button id="startCamera" class="goldbtn">AKTIFKAN KAMERA</button></div><div class="top-overlay"><span class="pill" id="cameraState">STANDBY</span><span class="pill" id="resolution">AUTO</span><span class="pill" id="recordState">● REC OFF</span></div><div id="grid" class="gridlines"></div><div id="focusMark" class="focus-mark"></div><div class="zoom-label" id="zoomLabel">1.0×</div></section>
-<section class="quick-controls"><button id="flashBtn" class="control"><strong>ϟ</strong><small>FLASH OFF</small></button><button id="timerBtn" class="control"><strong>◷</strong><small>TIMER OFF</small></button><button id="gridBtn" class="control active"><strong>▦</strong><small>GRID ON</small></button><button id="switchBtn" class="control"><strong>↺</strong><small>SWITCH</small></button></section>
-<section class="zoom-row"><button data-zoom="1">1×</button><button data-zoom="2">2×</button><button data-zoom="3">3×</button><input id="zoom" type="range" min="1" max="4" step=".1" value="1"></section>
-<section class="mode-row"><button class="mode selected" data-mode="PHOTO">FOTO</button><button class="mode" data-mode="VIDEO">VIDEO</button><button class="mode" data-mode="PORTRAIT">PORTRAIT</button><button class="mode" data-mode="PRO">PRO</button></section>
-<section class="shutter-row"><button id="lastShot" class="thumbnail">▧</button><button id="shutter" class="shutter"><i></i></button><button id="flip" class="flip">↻</button></section>
-<section class="panel"><div class="panel-head"><b>PENGATURAN PRO</b><span id="supportText">Mendeteksi kamera…</span></div><div class="settings-grid">
-<label>FILTER<select id="filter"><option value="none">Natural</option><option value="grayscale(1)">Mono</option><option value="sepia(.65) contrast(1.1)">Vintage</option><option value="contrast(1.2) saturate(1.25)">Cinema</option><option value="sepia(.2) saturate(1.4)">Warm</option><option value="saturate(.8) hue-rotate(12deg)">Cool</option></select></label>
-<label>EXPOSURE<input id="exposure" type="range" min="-2" max="2" step=".1" value="0"><small id="exposureVal">0.0</small></label><label>BRIGHTNESS<input id="brightness" type="range" min="50" max="150" value="100"></label><label>CONTRAST<input id="contrast" type="range" min="50" max="160" value="100"></label>
-<label>RESOLUSI<select id="resolutionSelect"><option value="high">Tinggi</option><option value="medium">Sedang</option><option value="low">Hemat ruang</option></select></label><label>RASIO<select id="ratio"><option value="4/3">4:3</option><option value="16/9">16:9</option><option value="1/1">1:1</option><option value="full">Penuh</option></select></label></div><div class="pro-note">ISO • SHUTTER • MANUAL FOCUS • RAW<br><small>Memerlukan dukungan hardware/API native tertentu.</small></div></section></main></div>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050607">
+<title>Camera Pro</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="camera-app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">◉</span><span>CAMERA <b>PRO</b><small>SMART CAMERA</small></span></div>
+    <div class="top-actions">
+      <button id="flashBtn" class="top-icon" aria-label="Flash"><b>ϟ</b><small>FLASH</small></button>
+      <button id="timerBtn" class="top-icon" aria-label="Timer"><b>◷</b><small>TIMER</small></button>
+      <button id="gridBtn" class="top-icon selected" aria-label="Grid"><b>▦</b><small>GRID</small></button>
+      <button id="settingsBtn" class="top-icon" aria-label="Pengaturan"><b>☷</b><small>MENU</small></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="camera-view">
+      <video id="preview" autoplay playsinline muted></video>
+      <div id="empty" class="empty">
+        <div class="empty-lens">◉</div>
+        <b>CAMERA PRO</b>
+        <span>Siap mengambil gambar</span>
+        <button id="startCamera" class="start-btn">AKTIFKAN KAMERA</button>
+      </div>
+      <div class="view-status">
+        <span class="status-dot"></span><span id="cameraState">STANDBY</span>
+        <span class="status-spacer"></span><span id="resolution">AUTO</span>
+        <span id="recordState" class="record-state">● REC OFF</span>
+      </div>
+      <div id="grid" class="view-grid"></div>
+      <div id="focusMark" class="focus-mark"></div>
+      <div class="zoom-value" id="zoomLabel">1.0×</div>
+    </section>
+
+    <section class="zoom-strip" aria-label="Zoom">
+      <button data-zoom="1" class="zoom-choice active">1×</button>
+      <button data-zoom="2" class="zoom-choice">2×</button>
+      <button data-zoom="3" class="zoom-choice">3×</button>
+      <button data-zoom="5" class="zoom-choice">5×</button>
+      <input id="zoom" type="range" min="1" max="5" step=".1" value="1" aria-label="Zoom slider">
+    </section>
+
+    <section class="capture-row">
+      <button id="openGallery" class="round-tool" aria-label="Galeri">▧<span id="galleryCount" class="gallery-count">0</span></button>
+      <button id="shutter" class="shutter" aria-label="Ambil foto"><i></i></button>
+      <button id="switchBtn" class="round-tool" aria-label="Ganti kamera">⟳</button>
+      <button id="lastShot" class="last-shot" aria-label="Foto terakhir">▧</button>
+    </section>
+
+    <nav class="mode-switch">
+      <button class="mode" data-mode="VIDEO">VIDEO</button>
+      <button class="mode selected" data-mode="PHOTO">FOTO</button>
+      <button class="mode" data-mode="PORTRAIT">POTRET</button>
+    </nav>
+
+    <section id="settingsPanel" class="settings-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title"><b>PENGATURAN KAMERA</b><button id="closeSettings" aria-label="Tutup">✕</button></div>
+      <div class="quick-settings">
+        <button id="flashPanel" class="setting-tile"><b>ϟ</b><span>FLASH</span></button>
+        <button id="gridPanel" class="setting-tile"><b>▦</b><span>PANDUAN</span></button>
+        <button id="timerPanel" class="setting-tile"><b>◷</b><span>TIMER</span></button>
+        <button id="switchPanel" class="setting-tile"><b>⟳</b><span>KAMERA</span></button>
+      </div>
+      <div class="settings-grid">
+        <label>FILTER<select id="filter"><option value="none">Natural</option><option value="grayscale(1)">Mono</option><option value="sepia(.65) contrast(1.1)">Vintage</option><option value="contrast(1.2) saturate(1.25)">Cinema</option><option value="sepia(.2) saturate(1.4)">Warm</option><option value="saturate(.8) hue-rotate(12deg)">Cool</option></select></label>
+        <label>RASIO<select id="ratio"><option value="4/3">4:3</option><option value="16/9">16:9</option><option value="1/1">1:1</option><option value="full">Penuh</option></select></label>
+        <label>EXPOSURE <small id="exposureVal">0.0</small><input id="exposure" type="range" min="-2" max="2" step=".1" value="0"></label>
+        <label>BRIGHTNESS<input id="brightness" type="range" min="50" max="150" value="100"></label>
+        <label>CONTRAST<input id="contrast" type="range" min="50" max="160" value="100"></label>
+        <label>RESOLUSI<select id="resolutionSelect"><option value="high">Tinggi</option><option value="medium">Sedang</option><option value="low">Hemat ruang</option></select></label>
+      </div>
+      <p class="hardware-note">Beberapa kontrol manual bergantung pada dukungan kamera dan perangkat Android.</p>
+    </section>
+  </main>
+</div>
+
 <div id="gallery" class="modal hidden"><div class="modal-head"><b>GALERI CAMERA PRO</b><button id="closeGallery">✕</button></div><div id="galleryItems" class="gallery-items"></div></div>
-<div id="editor" class="modal hidden"><div class="modal-head"><b>PHOTO EDITOR</b><button id="closeEditor">✕</button></div><img id="editImage"><div class="edit-tools"><label>Brightness<input id="editBright" type="range" min="50" max="150" value="100"></label><label>Contrast<input id="editContrast" type="range" min="50" max="160" value="100"></label><label>Saturation<input id="editSat" type="range" min="0" max="200" value="100"></label></div><div class="edit-actions"><button id="rotate">ROTATE</button><button id="saveEdit" class="goldbtn">SIMPAN HASIL</button></div></div><div id="toast" class="toast"></div><script src="app.js"></script></body></html>
+<div id="editor" class="modal hidden"><div class="modal-head"><b>PHOTO EDITOR</b><button id="closeEditor">✕</button></div><img id="editImage"><div class="edit-tools"><label>Brightness<input id="editBright" type="range" min="50" max="150" value="100"></label><label>Contrast<input id="editContrast" type="range" min="50" max="160" value="100"></label><label>Saturation<input id="editSat" type="range" min="0" max="200" value="100"></label></div><div class="edit-actions"><button id="rotate">ROTATE</button><button id="saveEdit" class="save-btn">SIMPAN HASIL</button></div></div>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body></html>
