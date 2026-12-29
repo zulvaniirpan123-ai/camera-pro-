@@ -1,4 +1,3 @@
-
 name: Build Camera Pro APK
 
 on:
@@ -26,7 +25,10 @@ jobs:
           java-version: 17
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --include=dev
+
+      - name: Verify esbuild
+        run: node -e "require('esbuild'); console.log('esbuild ready')"
 
       - name: Build web app
         run: npm run build
