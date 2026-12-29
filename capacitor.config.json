@@ -1,0 +1,7 @@
+{
+  "appId": "id.camerapro.app",
+  "appName": "Camera Pro",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "androidScheme": "https"
+}
