@@ -2,7 +2,6 @@
 const fs = require("fs");
 const path = require("path");
 
-const src = path.join(__dirname, "src");
 const out = path.join(__dirname, "www");
 
 fs.rmSync(out, {
@@ -14,9 +13,13 @@ fs.mkdirSync(out, {
   recursive: true
 });
 
-for (const file of fs.readdirSync(src)) {
+for (const file of [
+  "index.html",
+  "app.js",
+  "style.css"
+]) {
   fs.copyFileSync(
-    path.join(src, file),
+    path.join(__dirname, file),
     path.join(out, file)
   );
 }
