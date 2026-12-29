@@ -4,9 +4,54 @@ const $=id=>document.getElementById(id);let stream=null,facing='environment',tra
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
 function db(){return new Promise((ok,no)=>{let r=indexedDB.open('CameraProDB',1);r.onupgradeneeded=()=>r.result.createObjectStore('media',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function blobDataUrl(blob){return await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(blob)})}
-async function cameraProAlbum(){let a=await Media.getAlbums();let found=a.albums?.find(x=>x.name==='Camera Pro');if(!found){try{await Media.createAlbum({name:'Camera Pro'})}catch(e){}a=await Media.getAlbums();found=a.albums?.find(x=>x.name==='Camera Pro')}if(!found)throw new Error('Album Camera Pro tidak tersedia');return found.identifier}
-async function saveToPhoneGallery(blob,type){if(!Capacitor.isNativePlatform())return false;const albumIdentifier=await cameraProAlbum();const data=await blobDataUrl(blob);const fileName='CameraPro_'+new Date().toISOString().replace(/[:.]/g,'-');if(type==='photo')await Media.savePhoto({path:data,albumIdentifier,fileName});else await Media.saveVideo({path:data,albumIdentifier,fileName});return true}
-async function save(blob,type){let phoneSaved=false;try{phoneSaved=await saveToPhoneGallery(blob,type)}catch(e){console.error('Gallery save failed',e);toast('Gagal simpan ke Galeri HP: '+(e.message||e))}let d=await db();await new Promise((ok,no)=>{let t=d.transaction('media','readwrite');t.objectStore('media').add({blob,type,date:Date.now(),phoneSaved});t.oncomplete=ok;t.onerror=()=>no(t.error)});refresh();if(phoneSaved)toast(type==='photo'?'Foto masuk Galeri HP':'Video masuk Galeri HP')}
+async function cameraProAlbum(){
+  let result=await Media.getAlbums();
+  let album=result.albums?.find(x=>x.name==='Camera Pro');
+  if(!album){
+    await Media.createAlbum({name:'Camera Pro'});
+    result=await Media.getAlbums();
+    album=result.albums?.find(x=>x.name==='Camera Pro');
+  }
+  if(!album?.identifier)throw new Error('Album Camera Pro tidak ditemukan setelah dibuat');
+  return album.identifier;
+}
+async function saveToPhoneGallery(blob,type){
+  if(!Capacitor.isNativePlatform())throw new Error('Jalankan aplikasi dari APK Android, bukan browser');
+  const albumIdentifier=await cameraProAlbum();
+  const data=await blobDataUrl(blob);
+  const fileName='CameraPro_'+new Date().toISOString().replace(/[:.]/g,'-');
+  const options={path:data,albumIdentifier,fileName};
+  const result=type==='photo'?await Media.savePhoto(options):await Media.saveVideo(options);
+  if(!result)throw new Error('Plugin tidak mengonfirmasi penyimpanan');
+  return result;
+}
+async function save(blob,type){
+  try{
+    await saveToPhoneGallery(blob,type);
+    const d=await db();
+    await new Promise((ok,no)=>{
+      const t=d.transaction('media','readwrite');
+      t.objectStore('media').add({blob,type,date:Date.now(),phoneSaved:true});
+      t.oncomplete=ok;t.onerror=()=>no(t.error);
+    });
+    refresh();
+    toast(type==='photo'?'Berhasil! Foto masuk Galeri HP':'Berhasil! Video masuk Galeri HP');
+    return true;
+  }catch(e){
+    console.error('Camera Pro gallery save failed:',e);
+    try{
+      const d=await db();
+      await new Promise((ok,no)=>{
+        const t=d.transaction('media','readwrite');
+        t.objectStore('media').add({blob,type,date:Date.now(),phoneSaved:false});
+        t.oncomplete=ok;t.onerror=()=>no(t.error);
+      });
+      refresh();
+    }catch(localError){console.error(localError)}
+    toast('Gagal masuk Galeri HP: '+(e?.message||String(e)));
+    return false;
+  }
+}
 async function items(){let d=await db();return new Promise(ok=>{let r=d.transaction('media').objectStore('media').getAll();r.onsuccess=()=>ok(r.result.reverse())})}
 async function refresh(){let a=await items();$('galleryCount').textContent=a.length;$('lastShot').textContent=a.length?'▣':'▧';let box=$('galleryItems');box.innerHTML='';a.forEach(x=>{let u=URL.createObjectURL(x.blob),c=document.createElement('div');c.className='media-card';let m=document.createElement(x.type==='video'?'video':'img');m.src=u;if(x.type==='video')m.controls=true;c.append(m);let sm=document.createElement('small');sm.textContent=new Date(x.date).toLocaleString('id-ID');let b=document.createElement('button');b.textContent=x.type==='photo'?'EDIT FOTO':'VIDEO';b.onclick=()=>x.type==='photo'?editor(u):toast('Video tersimpan');let del=document.createElement('button');del.textContent='HAPUS';del.onclick=async()=>{let d=await db(),t=d.transaction('media','readwrite');t.objectStore('media').delete(x.id);t.oncomplete=refresh};c.append(sm,b,del);box.append(c)})}
 async function start(){try{stream?.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});$('preview').srcObject=stream;track=stream.getVideoTracks()[0];$('empty').classList.add('hidden');$('cameraState').textContent='LIVE';let s=track.getSettings(),cap=track.getCapabilities?.()||{};$('resolution').textContent=(s.width||'AUTO')+'×'+(s.height||'AUTO');$('flashBtn').disabled=!cap.torch;$('exposure').disabled=!cap.exposureCompensation;$('zoom').max=cap.zoom?.max||5;$('zoom').min=cap.zoom?.min||1;$('supportText')?.replaceChildren(document.createTextNode(''));toast('Kamera aktif')}catch(e){toast('Kamera gagal: '+e.message)}}
@@ -22,8 +67,8 @@ function filter(){$('preview').style.filter=`${$('filter').value} brightness(${$
 $('ratio').onchange=e=>{$('preview').style.aspectRatio=e.target.value==='full'?'auto':e.target.value};
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('selected',x===b));$('shutter').classList.toggle('recording',mode==='VIDEO');toast('Mode '+(mode==='PHOTO'?'FOTO':mode==='PORTRAIT'?'POTRET':'VIDEO'))});
 async function timer(){if(!timerMode)return;let n=timerMode;toast('Foto dalam '+n+' detik');await new Promise(ok=>{let t=setInterval(()=>{if(--n<=0){clearInterval(t);ok()}},1000)})}
-async function photo(){if(!stream)return start();await timer();let v=$('preview'),c=document.createElement('canvas'),ctx=c.getContext('2d'),scale=$('resolutionSelect').value==='low'?.55:$('resolutionSelect').value==='medium'?.75:1;c.width=v.videoWidth*scale;c.height=v.videoHeight*scale;ctx.filter=getComputedStyle(v).filter;ctx.drawImage(v,0,0,c.width,c.height);c.toBlob(b=>{save(b,'photo');toast('Foto tersimpan')},'image/jpeg',.94)}
-async function recordStart(){if(!stream)return start();if(!window.MediaRecorder)return toast('Perekaman tidak didukung');try{chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{save(new Blob(chunks,{type:rec.mimeType||'video/webm'}),'video');$('recordState').textContent='● REC OFF';$('shutter').classList.remove('recording')};rec.start();$('recordState').textContent='● REC ON';$('shutter').classList.add('recording')}catch(e){toast('Gagal merekam: '+e.message)}}
+async function photo(){if(!stream)return start();await timer();let v=$('preview'),c=document.createElement('canvas'),ctx=c.getContext('2d'),scale=$('resolutionSelect').value==='low'?.55:$('resolutionSelect').value==='medium'?.75:1;c.width=v.videoWidth*scale;c.height=v.videoHeight*scale;ctx.filter=getComputedStyle(v).filter;ctx.drawImage(v,0,0,c.width,c.height);c.toBlob(async b=>{if(b)await save(b,'photo');else toast('Gagal membuat foto')},'image/jpeg',.94)}
+async function recordStart(){if(!stream)return start();if(!window.MediaRecorder)return toast('Perekaman tidak didukung');try{chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=async()=>{await save(new Blob(chunks,{type:rec.mimeType||'video/webm'}),'video');$('recordState').textContent='● REC OFF';$('shutter').classList.remove('recording')};rec.start();$('recordState').textContent='● REC ON';$('shutter').classList.add('recording')}catch(e){toast('Gagal merekam: '+e.message)}}
 $('shutter').onclick=()=>{if(mode==='VIDEO'){if(rec?.state==='recording')rec.stop();else recordStart()}else photo()};
 $('openGallery').onclick=()=>{$('gallery').classList.remove('hidden');refresh()};$('lastShot').onclick=()=>$('openGallery').click();$('closeGallery').onclick=()=>$('gallery').classList.add('hidden');
 function editor(url){rotation=0;$('editImage').src=url;['editBright','editContrast','editSat'].forEach(id=>$(id).value=100);editApply();$('gallery').classList.add('hidden');$('editor').classList.remove('hidden')}
